@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ১. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ৩. Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'abdurrahman21266057@gmail.com';
+    }
+
+    function userExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function getUserData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+
+    function isActiveUser() {
+      return isVerifiedUser() && userExists(request.auth.uid) && getUserData(request.auth.uid).status == 'active';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isActiveUser() && getUserData(request.auth.uid).role == 'admin');
+    }
+
+    // ২. Validation Blueprints
+    function isValidUserPayload(data) {
+      return data.keys().hasAll([
+        'uid', 'name', 'email', 'role', 'status',
+        'policyAccepted', 'policyVersion', 'totalOrders', 'totalCommission',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'name', 'email', 'phone', 'whatsapp', 'facebookPageLink',
+        'gender', 'currentClass', 'currentAddress', 'role', 'status',
+        'policyAccepted', 'policyVersion', 'policyAcceptedAt', 'inviteId',
+        'totalOrders', 'totalCommission', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+      && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 20))
+      && (!('facebookPageLink' in data) || (data.facebookPageLink is string && data.facebookPageLink.size() <= 300))
+      && (!('gender' in data) || (data.gender is string && data.gender in ['male', 'female', '']))
+      && (!('currentClass' in data) || (data.currentClass is string && data.currentClass.size() <= 120))
+      && (!('currentAddress' in data) || (data.currentAddress is string && data.currentAddress.size() <= 300))
+      && (!('inviteId' in data) || (data.inviteId is string && data.inviteId.size() <= 128))
+      && data.role in ['admin', 'worker', 'reseller']
+      && data.status in ['active', 'blocked', 'removed']
+      && data.policyAccepted is bool
+      && data.policyVersion is int && data.policyVersion >= 1
+      && (!('policyAcceptedAt' in data) || data.policyAcceptedAt is timestamp)
+      && data.totalOrders is int && data.totalOrders >= 0
+      && data.totalCommission is number && data.totalCommission >= 0
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkerInvitePayload(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'role', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['id', 'email', 'name', 'phone', 'role', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+      && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+      && data.role == 'worker'
+      && data.status in ['pending', 'accepted', 'revoked']
+      && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPolicyPayload(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'commissionRules', 'cancellationRules',
+        'returnDeliveryRules', 'version', 'updatedBy', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'title', 'commissionRules', 'cancellationRules',
+        'returnDeliveryRules', 'generalTerms', 'version', 'updatedBy', 'updatedAt'
+      ])
+      && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.commissionRules is string && data.commissionRules.size() >= 1 && data.commissionRules.size() <= 2000
+      && data.cancellationRules is string && data.cancellationRules.size() >= 1 && data.cancellationRules.size() <= 2000
+      && data.returnDeliveryRules is string && data.returnDeliveryRules.size() >= 1 && data.returnDeliveryRules.size() <= 2000
+      && (!('generalTerms' in data) || (data.generalTerms is string && data.generalTerms.size() <= 3000))
+      && data.version is int && data.version >= 1
+      && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLogPayload(data) {
+      return data.keys().hasAll([
+        'id', 'actorUid', 'actorName', 'actorRole', 'action',
+        'targetType', 'targetId', 'details', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'actorUid', 'actorName', 'actorRole', 'action',
+        'targetType', 'targetId', 'details', 'createdAt'
+      ])
+      && data.id is string && data.id.size() >= 1 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+      && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+      && data.actorRole in ['admin', 'worker', 'reseller']
+      && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+      && data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 60
+      && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+      && data.details is string && data.details.size() <= 500
+      && data.createdAt is timestamp;
+    }
+
+    // ৪. Collection Rules
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPayload(incoming())
+        && incoming().uid == userId
+        && incoming().email == request.auth.token.email
+        && incoming().totalOrders == 0
+        && incoming().totalCommission == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status == 'active'
+        && (
+          (isBootstrapAdmin() && incoming().role == 'admin')
+          || (incoming().role == 'reseller' && incoming().policyAccepted == true)
+          || (
+            incoming().role == 'worker'
+            && ('inviteId' in incoming())
+            && isValidId(incoming().inviteId)
+            && exists(/databases/$(database)/documents/workerInvites/$(incoming().inviteId))
+            && get(/databases/$(database)/documents/workerInvites/$(incoming().inviteId)).data.email == request.auth.token.email
+            && get(/databases/$(database)/documents/workerInvites/$(incoming().inviteId)).data.status == 'pending'
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserPayload(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'phone', 'whatsapp', 'facebookPageLink', 'gender',
+              'currentClass', 'currentAddress', 'role', 'status',
+              'policyAccepted', 'policyVersion', 'policyAcceptedAt', 'updatedAt'
+            ])
+          )
+          || (
+            isOwner(userId)
+            && existing().status == 'active'
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().email == existing().email
+            && incoming().policyAccepted == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'phone', 'whatsapp', 'facebookPageLink', 'gender',
+              'currentClass', 'currentAddress', 'policyAccepted',
+              'policyVersion', 'policyAcceptedAt', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /workerInvites/{inviteId} {
+      allow get: if isVerifiedUser() && isValidId(inviteId) && (isAdmin() || existing().email == request.auth.token.email);
+      allow list: if isVerifiedUser() && (isAdmin() || resource.data.email == request.auth.token.email);
+
+      allow create: if isAdmin()
+        && isValidId(inviteId)
+        && isValidWorkerInvitePayload(incoming())
+        && incoming().id == inviteId
+        && incoming().status == 'pending'
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(inviteId)
+        && isValidWorkerInvitePayload(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'status', 'updatedAt'])
+          )
+          || (
+            existing().email == request.auth.token.email
+            && existing().status == 'pending'
+            && incoming().status == 'accepted'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(inviteId);
+    }
+
+    match /policies/{policyId} {
+      allow get: if isVerifiedUser() && isValidId(policyId);
+      allow list: if isVerifiedUser();
+      allow create, update: if isAdmin()
+        && isValidId(policyId)
+        && isValidPolicyPayload(incoming())
+        && incoming().id == policyId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /activityLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidActivityLogPayload(incoming())
+        && incoming().id == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().actorRole == 'reseller'
+            && incoming().action in ['reseller_registered', 'policy_accepted', 'profile_updated']
+          )
+          || (
+            incoming().actorRole == 'worker'
+            && incoming().action in ['worker_joined', 'profile_updated']
+          )
+        );
+      allow update, delete: if false;
+    }
+  }
+}

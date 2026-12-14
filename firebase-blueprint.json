@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "রিসেলার, ওয়ার্কার ও অ্যাডমিন প্রোফাইল এবং নীতিমালা সম্মতির তথ্য",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "facebookPageLink": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["male", "female", ""]
+        },
+        "currentClass": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "currentAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "worker", "reseller"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "blocked", "removed"]
+        },
+        "policyAccepted": {
+          "type": "boolean"
+        },
+        "policyVersion": {
+          "type": "integer"
+        },
+        "policyAcceptedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "inviteId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "totalOrders": {
+          "type": "integer"
+        },
+        "totalCommission": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "role",
+        "status",
+        "policyAccepted",
+        "policyVersion",
+        "totalOrders",
+        "totalCommission",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkerInvite": {
+      "title": "WorkerInvite",
+      "description": "অ্যাডমিন কর্তৃক তৈরি ওয়ার্কার আমন্ত্রণ",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "role": {
+          "type": "string",
+          "enum": ["worker"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "revoked"]
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "name",
+        "role",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PolicyConfig": {
+      "title": "PolicyConfig",
+      "description": "রিসেলার ও প্ল্যাটফর্ম নীতিমালা (কমিশন, বাতিল ও রিটার্ন চার্জ)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "commissionRules": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "cancellationRules": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "returnDeliveryRules": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "generalTerms": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "version": {
+          "type": "integer"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "commissionRules",
+        "cancellationRules",
+        "returnDeliveryRules",
+        "version",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "অডিট ও অ্যাক্টিভিটি লগ — কে, কখন, কী করেছেন",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "actorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["admin", "worker", "reseller"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "targetType": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "actorUid",
+        "actorName",
+        "actorRole",
+        "action",
+        "targetType",
+        "targetId",
+        "details",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "ব্যবহারকারীর প্রোফাইল, রোল, ব্লক/রিমুভ স্ট্যাটাস এবং নীতিমালা সম্মতি"
+    },
+    "/workerInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/WorkerInvite" },
+      "description": "অ্যাডমিন কর্তৃক তৈরি ওয়ার্কার আমন্ত্রণ তালিকা"
+    },
+    "/policies/{policyId}": {
+      "schema": { "$ref": "#/entities/PolicyConfig" },
+      "description": "রিসেলার ও প্ল্যাটফর্মের নীতিমালা"
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "সিস্টেমের সব গুরুত্বপূর্ণ কাজের অ্যাক্টিভিটি লগ"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "হালাল উপার্জন",
+  "description": "বই ও ইসলামিক পণ্যের মোবাইল-ফার্স্ট রিসেলিং প্ল্যাটফর্ম — রিসেলার, ওয়ার্কার ও অ্যাডমিন ড্যাশবোর্ড।",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
